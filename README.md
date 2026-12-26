@@ -71,17 +71,17 @@
 - 已回移 OpenWrt **25.12.7** 包级安全修复：
   - `dnsmasq` 补丁 028–036（DHCP/DHCPv6 OOB、DNSSEC validation、UDP upstream 等）
   - `odhcpd` 升级至 `2026-12-14`（`f2d9ebda`），保留本地 ZWRT 补丁 001–006 与默认配置
-  - `hostapd` / `wpa_supplicant` 补丁 040–043（PMKSA/AKMP、SAE H2E、mesh AMPE、RADIUS Message-Authenticator）
-  - `procd` hotplug 沙箱逃逸修复、`ustream-ssl` 001/002、`iwinfo` 升级至 `2026-12-16`（`fddb864`）
+  - `hostapd` / `wpa_supplicant` 补丁 040–043（PMKSA/AKMP、SAE H2E、mesh AMPE、RADIUS Message-Authenticator）；已移除 `050-Fix-OpenWrt-13156.patch` 修复跨 BSS 关联剪枝（上游 #609）
+  - `procd` hotplug 沙箱逃逸修复、`ustream-ssl` 001/002、`iwinfo` 升级至 `2026-12-16`（`fddb864`）、`ca-certificates` 升级至 `20261130`
 - `uhttpd` 固定为 `2026-11-05`（`93b05e0b`），已修复 `/ubus` `list` 堆损坏问题（GHSA-788h-w5m4-j5xv）。
 - `openssl` 3.5.10 / `mbedtls` 3.6.8 / `zlib` 1.3.2 / `dropbear` 2026.95 / `libubox` / `ucode` / `musl` 已与 25.12.7 对齐。
 
 ### 3.3 关键驱动与卸载特性
 
 - 内核：Linux 7.3.10 + ZX279133/ZX279201 平台补丁（NPU、WOE、IPsec、2.5G PHY、硬件桥、PPU）。
-- MT7916 WOE：M0–M6 融合加固、WA 自动 BA、Per-STA 硬件 AQL、WOE L1/full SER 时序修复；ZX279133 WOE `CPU_DMAD` 中断合并（`THD=16`）与 `zx133_woe_tx_irq()` 热路径锁/MMIO 合并、TKPLA 普通优先级 tasklet；**WOE 重排卡死自动回退软件重排**（`zte_woe_desync_ms=5000`、`MIN_AIR_US=8000`、误报秒回切降级 `dev_dbg`，`zte_woe_reorder_heal=0` 可关闭）。
+- MT7916 WOE：M0–M6 融合加固、WA 自动 BA、Per-STA 硬件 AQL、WOE L1/full SER 时序修复；WOE RX 背压防丢帧（IDM Q16..Q23 NAPI 背压）、ADDBA 绕过拥堵队列并停建无用 TID 1/4/6 BA 会话（上游 #584）、WLTBL `wifi_bss_idx` 位域修复与已删 AP 保护（上游 #576）、MT7915 漫游 RX 搜索表清理（上游 #609）；ZX279133 WOE `CPU_DMAD` 中断合并（`THD=16`）与 `zx133_woe_tx_irq()` 热路径锁/MMIO 合并、TKPLA 普通优先级 tasklet；**WOE 重排卡死自动回退软件重排**（`zte_woe_desync_ms=5000`、`MIN_AIR_US=8000`、误报秒回切降级 `dev_dbg`，`zte_woe_reorder_heal=0` 可关闭）。
 - 双核 IRQ 分核：`zx279132-cpufreq` 新增双核 ZX279133 静态中断亲和性分配（CPU0 承接 `ethernet` + `zx279133-idm-local` + `mt7915e-hif`，CPU1 承接 `mt7915e` + `zx-woe-tx/rx` + `zx279133-idm-wifi`），避免默认全挤在 CPU1。
-- 网络卸载：4-way DDR hash 流表 + companion 端口 pacing；tunnel netdev 作为 software-only flowtable 成员；IPv6 路由 UDP checksum 0xffff 保真；纯硬件流表转发（不装 `sqm-npu-policy`/`npu-qos`）。
+- 网络卸载：4-way DDR hash 流表 + companion 端口 pacing；桥接 FDB MAC 迁移自动淘汰卸载流表（上游 #585）；纯 Wi-Fi 桥 SPA MAC 卸载（上游 #594）；仅 XMAC `RX_IPC` 端口信任 RX checksum 与 TUN GSO 校验（上游 #575）；TUN 下行 RCU 安全查询；直连 1G 口对齐原厂 SMAC 并启用 802.3x RX PAUSE 与 `ethtool -r`（上游 #577/#596）；tunnel netdev 作为 software-only flowtable 成员；IPv6 路由 UDP checksum 0xffff 保真；conntrack TCP/UDP 超时对齐原厂 `7500s / 30s / 180s`（上游 #573）；纯硬件流表转发（不装 `sqm-npu-policy`/`npu-qos`）。
 - 硬件加解密：BTTL SEC cached arena / 0-IRQ PD0-mux、PD0 队列满 `MAY_BACKLOG` 自动排队修复（上游 #533）、NIC SG/GSO。
 - BootWeb 统一 UBI sysupgrade（上游 #403 版本，含 FIT magic / rootfs 类型 / 容量预算校验）。
 
