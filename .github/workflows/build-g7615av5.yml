@@ -51,32 +51,21 @@ jobs:
         run: |
           df -h
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
-          sudo docker image prune --all --force || true
           df -h
 
       - name: Install build dependencies
         run: |
           sudo apt-get update -y
-          PKGS=(
-            ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential
-            bzip2 ccache clang cmake cpio curl device-tree-compiler fastjar flex gawk gettext
-            git gnutls-dev gperf haveged help2man intltool libelf-dev libglib2.0-dev
-            libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev
-            libreadline-dev libssl-dev libtool libyaml-dev libz-dev lld llvm lrzsz
-            ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-ply
-            python3-docutils python3-pyelftools qemu-utils re2c rsync scons squashfs-tools
-            subversion swig texinfo unzip vim wget xmlto xxd zlib1g-dev zstd file
-            gcc-multilib g++-multilib lib32gcc-s1 libc6-dev-i386
-          )
-          AVAIL=()
-          for p in "${PKGS[@]}"; do
-            if apt-cache show "$p" >/dev/null 2>&1; then
-              AVAIL+=("$p")
-            fi
-          done
-          sudo apt-get install -y "${AVAIL[@]}"
+          DEBIAN_FRONTEND=noninteractive sudo apt-get install -y --no-install-recommends \
+            autoconf automake autopoint binutils bison build-essential bzip2 ccache cmake cpio \
+            curl device-tree-compiler file flex gawk gettext git gperf libelf-dev libglib2.0-dev \
+            libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev \
+            libreadline-dev libssl-dev libtool libyaml-dev ninja-build p7zip-full patch pkgconf \
+            python3 python3-ply python3-pyelftools python3-setuptools rsync squashfs-tools swig \
+            texinfo unzip wget xxd zlib1g-dev zstd
 
       - name: Restore dl/ cache
+        id: cache-dl
         uses: actions/cache/restore@v4
         with:
           path: zwrt/dl
@@ -133,6 +122,7 @@ jobs:
         run: |
           cd zwrt
           make -j"$(nproc)" || make -j1 V=s
+          CCACHE_DIR="$PWD/.ccache" ccache -s || true
 
       - name: Collect build artifacts
         run: |
@@ -148,7 +138,7 @@ jobs:
           cat release_assets/sha256sums
 
       - name: Save dl/ cache
-        if: always()
+        if: always() && steps.cache-dl.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: zwrt/dl
